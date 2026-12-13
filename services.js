@@ -1,231 +1,282 @@
-
-let point = 0;
-let quizdata = null;
-let currentIndex = 0; // 👈 FALTABA ESTO
-let total = 20;
-
-function crear_contenido(){
-    console.log("pagina cargada");
-    document.getElementById("question").innerHTML = "<h2>Cual es el elemento natural del hierro</h2>";
+// Kuestion — lógica del quiz
+const CONFIG = {
+    tiempoPorPregunta: 20,   // segundos
+    avisoSonido: 5,          // segundos finales con "tick"
+    notaAprobacion: 0.7,     // 70 % para aprobar
+    claveRecord: "kuestion-record"
 };
 
+const LETRAS = ["A", "B", "C", "D"];
 
-function load_content(){
-        fetch("./data.json")
-        .then(res => res.json())
-        .then(data => {
+const estado = {
+    banco: [],          // todas las preguntas de data.json
+    preguntas: [],      // preguntas de la partida actual
+    indice: 0,
+    puntos: 0,
+    respondida: false,
+    errores: [],
+    temporizador: null,
+    restante: 0
+};
 
-        
-        // 🔀 mezclar preguntas del JSON externo
-        let preguntas = data.preguntas.sort(() => Math.random() - 0.5);
-        // ✂️ tomar 20 (o menos si no hay suficientes)
-        const limit = Math.min(20, preguntas.length);
-        preguntas = preguntas.slice(0, limit);
-  
-        quizdata = {
-            titulo: "Quiz de Ciencias",
-            preguntas: preguntas.map((item, index) => ({
-                id: index + 1,
-                pregunta: item.question,
-                opciones: [item.A, item.B, item.C, item.D],
-                respuesta_correcta: item[item.answer]
-            }))
-        };
+const $ = (id) => document.getElementById(id);
+const tick = new Audio("tick.mp3");
 
-
-        currentIndex = 0;
-
-        render_question(quizdata);
-        render_option();
-        })
-    .catch(error=>console.error("Error:",error))
-
-
+// ---------- utilidades ----------
+function mezclar(lista) {
+    const copia = [...lista];
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
 }
 
-
-function render_question(){
-    startTimer();
-    document.getElementById("question")
-    .innerHTML = `<h2> ${quizdata.preguntas[currentIndex].pregunta} </h2>`;
-
+function el(tag, clase, texto) {
+    const nodo = document.createElement(tag);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined) nodo.textContent = texto;
+    return nodo;
 }
 
-function render_option() {
-    const container = document.getElementById("r-container");
-    container.innerHTML = ""; // Limpiar botones anteriores
+function leerRecord() {
+    try { return JSON.parse(localStorage.getItem(CONFIG.claveRecord)) || null; }
+    catch { return null; }
+}
 
-    const responses = quizdata.preguntas[currentIndex].opciones;
-    console.log(responses)
+function guardarRecord(porcentaje, puntos, total) {
+    const actual = leerRecord();
+    if (!actual || porcentaje > actual.porcentaje) {
+        try {
+            localStorage.setItem(CONFIG.claveRecord, JSON.stringify({ porcentaje, puntos, total }));
+        } catch { /* almacenamiento no disponible */ }
+        return true;
+    }
+    return false;
+}
 
-    responses.forEach(resp => {
-        const button = document.createElement("button");
-        button.classList.add("option"); // clase correcta
-        button.value = resp;
-        button.textContent = resp;
+function mostrar(pantalla) {
+    for (const id of ["pantalla-inicio", "pantalla-quiz", "pantalla-resultado"]) {
+        $(id).hidden = id !== pantalla;
+    }
+}
 
-        // 🔥 Agregar evento al botón
-        button.addEventListener("click", function () {
-            send_response(this.value);
-        });
+// ---------- carga ----------
+async function cargarPreguntas() {
+    const res = await fetch("./data.json");
+    if (!res.ok) throw new Error("No se pudo cargar data.json");
+    const data = await res.json();
+    if (data.titulo) $("subtitulo").textContent = data.titulo;
+    estado.banco = data.preguntas.map((p) => ({
+        pregunta: p.question,
+        opciones: LETRAS.map((l) => p[l]),
+        correcta: p[p.answer]
+    }));
+    $("total-banco").textContent = estado.banco.length;
+    $("start-btn").disabled = false;
+}
 
-        container.appendChild(button);
+// ---------- partida ----------
+function iniciarQuiz() {
+    // desbloquea el audio en móviles; si falla, el quiz sigue igual
+    tick.play().then(() => { tick.pause(); tick.currentTime = 0; }).catch(() => {});
+
+    const cantidad = Number(document.querySelector("input[name=cantidad]:checked").value);
+    estado.preguntas = mezclar(estado.banco)
+        .slice(0, Math.min(cantidad, estado.banco.length))
+        .map((p) => ({ ...p, opciones: mezclar(p.opciones) }));
+    estado.indice = 0;
+    estado.puntos = 0;
+    estado.errores = [];
+
+    mostrar("pantalla-quiz");
+    mostrarPregunta();
+}
+
+function mostrarPregunta() {
+    const p = estado.preguntas[estado.indice];
+    const total = estado.preguntas.length;
+    estado.respondida = false;
+
+    $("progreso-texto").textContent = `Pregunta ${estado.indice + 1} de ${total}`;
+    $("puntos-texto").textContent = `${estado.puntos} pts`;
+    $("progreso-barra").style.width = `${(estado.indice / total) * 100}%`;
+    $("question").textContent = p.pregunta;
+    $("feedback").textContent = "";
+    $("feedback").className = "feedback";
+    $("next-btn").hidden = true;
+
+    const contenedor = $("r-container");
+    contenedor.replaceChildren();
+    p.opciones.forEach((texto, i) => {
+        const boton = el("button", "option");
+        boton.type = "button";
+        boton.append(el("span", "letra", LETRAS[i]), el("span", "texto", texto));
+        boton.addEventListener("click", () => responder(i));
+        contenedor.append(boton);
     });
+
+    iniciarTemporizador();
 }
 
+function responder(elegida) {
+    if (estado.respondida) return;
+    estado.respondida = true;
+    detenerTemporizador();
 
+    const p = estado.preguntas[estado.indice];
+    const botones = $("r-container").querySelectorAll(".option");
+    const acierto = elegida !== null && p.opciones[elegida] === p.correcta;
 
-function send_response(resp) {
-    const correcta = quizdata.preguntas[currentIndex].respuesta_correcta;
-    const botones = document.querySelectorAll(".option");
-
-    botones.forEach(btn => {
-        btn.classList.add("disabled"); // bloquear clicks
-
-        const valor = btn.value;
-
-        if (valor === correcta) {
-            btn.classList.add("correcta");
-        } else {
-            btn.classList.add("incorrecta"); // todas las demás rojas
-        }
+    botones.forEach((b, i) => {
+        b.disabled = true;
+        if (p.opciones[i] === p.correcta) b.classList.add("correcta");
+        else if (i === elegida) b.classList.add("incorrecta");
+        else b.classList.add("atenuada");
     });
 
-    if (resp === correcta) {
-        point++;
-        console.log("Correcto:", point);
+    const fb = $("feedback");
+    if (acierto) {
+        estado.puntos++;
+        fb.textContent = "¡Correcto!";
+        fb.classList.add("ok");
     } else {
-        console.log("Incorrecto");
+        fb.textContent = elegida === null ? "¡Se acabó el tiempo!" : "Incorrecto";
+        fb.classList.add("mal");
+        estado.errores.push({
+            pregunta: p.pregunta,
+            tuya: elegida === null ? "Sin respuesta" : p.opciones[elegida],
+            correcta: p.correcta
+        });
     }
+    $("puntos-texto").textContent = `${estado.puntos} pts`;
 
-    nextQuestion()
-
+    const ultima = estado.indice >= estado.preguntas.length - 1;
+    const siguiente = $("next-btn");
+    siguiente.textContent = ultima ? "Ver resultados" : "Siguiente →";
+    siguiente.hidden = false;
+    siguiente.focus();
 }
-window.nextQuestion = function (){
 
-    console.log(quizdata.preguntas.length,currentIndex, total)
-    let passed = false;
-    
-    if(currentIndex  >= quizdata.preguntas.length-1){
-
-        if (point == total) {
-                document.getElementById("question").innerHTML =
-            `<h1 class="title">Quiz Completed </h1>
-            <p class="subtitle">Great job!</p>`;
-            passed = true;
-        }else{
-            document.getElementById("question").innerHTML =
-            `<h1 class="title-bad">Quiz Failed!</h1>
-            <p class="subtitle">Try Again</p>`;
-
-        }
-
-        if (passed == false){
-            document.getElementById("r-container").innerHTML =
-        `<div class="result-bad">
-            <h2>${point} / ${total}</h2>
-            <p>Your score</p>
-        </div>`;
-
-
-         
-        }else{ 
-            document.getElementById("r-container").innerHTML =
-        `<div class="result">
-            <h2>${point} / ${total}</h2>
-            <p>Your score</p>
-        </div>`;
-        }
-        document.getElementById("next-container").innerHTML =
-    `<button id="tryBtn" class="try-btn" onclick=resetQuiz()>Try Again</button>`;
-        console.log("Completed");
-    }else{
-        currentIndex += 1;
-        render_question(quizdata)
-        render_option()
+function avanzar() {
+    if (!estado.respondida) return;
+    if (estado.indice >= estado.preguntas.length - 1) {
+        mostrarResultado();
+    } else {
+        estado.indice++;
+        mostrarPregunta();
     }
-
 }
 
-let countdownInterval;
-const timerBar = document.getElementById('timer-bar');
-const tickSound = new Audio('tick.mp3'); // Asegúrate de tener este archivo
-
-function getInterpolatedColor(step, totalSteps) {
-    const start = { r: 108, g: 92, b: 231 }; // Morado
-    const end = { r: 255, g: 71, b: 87 };   // Rojo
-    const factor = step / totalSteps;
-    const r = Math.round(start.r + (end.r - start.r) * factor);
-    const g = Math.round(start.g + (end.g - start.g) * factor);
-    const b = Math.round(start.b + (end.b - start.b) * factor);
-    return `rgb(${r}, ${g}, ${b})`;
+// ---------- temporizador ----------
+function colorInterpolado(factor) {
+    const ini = { r: 108, g: 92, b: 231 };  // morado
+    const fin = { r: 255, g: 71, b: 87 };   // rojo
+    const c = (k) => Math.round(ini[k] + (fin[k] - ini[k]) * factor);
+    return `rgb(${c("r")}, ${c("g")}, ${c("b")})`;
 }
 
-function startTimer() {
-    // Buscamos el elemento cada vez para evitar problemas si el DOM cambió
-    const timerBar = document.getElementById('timer-bar');
-    if (!timerBar) return; 
+function iniciarTemporizador() {
+    detenerTemporizador();
+    const total = CONFIG.tiempoPorPregunta * 1000;
+    const inicio = performance.now();
+    let ultimoSegundo = CONFIG.tiempoPorPregunta;
+    const barra = $("timer-bar");
 
-    clearInterval(countdownInterval);
-    
-    let totalTime = 20; 
-    let currentStep = 0;
-    const intervalTime = 50; 
-    const steps = (totalTime * 1000) / intervalTime;
+    const paso = () => {
+        const transcurrido = performance.now() - inicio;
+        const factor = Math.min(transcurrido / total, 1);
+        const segundos = Math.ceil((total - transcurrido) / 1000);
 
-    countdownInterval = setInterval(() => {
-        currentStep++;
-        
-        const percentage = 100 - (currentStep / steps) * 100;
-        timerBar.style.width = percentage + "%";
-        timerBar.style.backgroundColor = getInterpolatedColor(currentStep, steps);
+        barra.style.width = `${(1 - factor) * 100}%`;
+        barra.style.backgroundColor = colorInterpolado(factor);
+        $("timer-texto").textContent = `${Math.max(segundos, 0)}s`;
 
-        // ... lógica de sonido ...
-
-        if (currentStep >= steps) {
-            clearInterval(countdownInterval);
-            // Opcional: Bloquear respuestas automáticamente al agotarse el tiempo
-            // alert("¡Tiempo agotado!");
-            nextQuestion()
+        if (segundos < ultimoSegundo) {
+            ultimoSegundo = segundos;
+            if (segundos > 0 && segundos <= CONFIG.avisoSonido) {
+                tick.currentTime = 0;
+                tick.play().catch(() => {});
+            }
         }
-    }, intervalTime);
+
+        if (factor >= 1) {
+            estado.temporizador = null;
+            responder(null);
+        } else {
+            estado.temporizador = requestAnimationFrame(paso);
+        }
+    };
+    estado.temporizador = requestAnimationFrame(paso);
 }
 
+function detenerTemporizador() {
+    if (estado.temporizador) cancelAnimationFrame(estado.temporizador);
+    estado.temporizador = null;
+}
 
-document.getElementById('start-btn').addEventListener('click', () => {
-    // 1. Esto desbloquea el audio para el resto de la sesión
-    tickSound.play().then(() => {
-        tickSound.pause(); // Lo pausamos inmediatamente después de "activarlo"
-        tickSound.currentTime = 0;
-        
-        // 2. Ahora sí, iniciamos el timer
-        console.log("pagina cargada")
-        crear_contenido();
-        load_content();
-        document.getElementById("head-content").innerHTML += `
-            <div id="timer-cont">
-                <div id="timer-bar"></div>
-            </div>
-        `;
-        startTimer();
-        document.getElementById("next-container").innerHTML = ""
-    }).catch(error => {
-        console.log("Error al desbloquear audio:", error);
+// ---------- resultado ----------
+function mostrarResultado() {
+    detenerTemporizador();
+    mostrar("pantalla-resultado");
+
+    const total = estado.preguntas.length;
+    const porcentaje = Math.round((estado.puntos / total) * 100);
+    const aprobado = estado.puntos / total >= CONFIG.notaAprobacion;
+    const nuevoRecord = guardarRecord(porcentaje, estado.puntos, total);
+
+    $("resultado-titulo").textContent = porcentaje === 100 ? "¡Perfecto!"
+        : aprobado ? "¡Quiz aprobado!" : "Quiz no aprobado";
+    $("resultado-titulo").className = aprobado ? "title" : "title-bad";
+    $("resultado-sub").textContent = aprobado
+        ? "¡Buen trabajo!"
+        : `Necesitas ${Math.round(CONFIG.notaAprobacion * 100)} % para aprobar. ¡Inténtalo de nuevo!`;
+
+    const caja = $("resultado-caja");
+    caja.className = aprobado ? "result" : "result-bad";
+    caja.replaceChildren(
+        el("h2", "", `${estado.puntos} / ${total}`),
+        el("p", "", `${porcentaje} % de aciertos`)
+    );
+
+    const record = leerRecord();
+    $("record").textContent = nuevoRecord
+        ? "🏆 ¡Nuevo récord personal!"
+        : record ? `Tu récord: ${record.porcentaje} % (${record.puntos}/${record.total})` : "";
+
+    const lista = $("repaso-lista");
+    lista.replaceChildren();
+    $("repaso").hidden = estado.errores.length === 0;
+    estado.errores.forEach((e) => {
+        const item = el("li", "repaso-item");
+        item.append(
+            el("p", "repaso-pregunta", e.pregunta),
+            el("p", "repaso-tuya", `Tu respuesta: ${e.tuya}`),
+            el("p", "repaso-correcta", `Correcta: ${e.correcta}`)
+        );
+        lista.append(item);
     });
+}
+
+// ---------- eventos ----------
+$("start-btn").addEventListener("click", iniciarQuiz);
+$("next-btn").addEventListener("click", avanzar);
+$("retry-btn").addEventListener("click", iniciarQuiz);
+$("home-btn").addEventListener("click", () => mostrar("pantalla-inicio"));
+
+document.addEventListener("keydown", (e) => {
+    if ($("pantalla-quiz").hidden) return;
+    const tecla = e.key.toUpperCase();
+    const pos = LETRAS.indexOf(tecla) !== -1 ? LETRAS.indexOf(tecla) : ["1", "2", "3", "4"].indexOf(tecla);
+    if (pos !== -1 && !estado.respondida) {
+        e.preventDefault();
+        responder(pos);
+    } else if (e.key === "Enter" && estado.respondida && document.activeElement !== $("next-btn")) {
+        avanzar();
+    }
 });
 
-window.resetQuiz = function() {
-    point = 0;
-    currentIndex = 0;
-
-    // Limpiar contenedores
-    
-    document.getElementById("question").innerHTML = "";
-    document.getElementById("r-container").innerHTML = "";
-
-    // Volver a mostrar la primera pregunta
-    render_question();
-    render_option();
-    
-}
-
+cargarPreguntas().catch((err) => {
+    console.error(err);
+    $("error-carga").hidden = false;
+});

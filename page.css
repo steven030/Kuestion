@@ -1,245 +1,319 @@
-body{
+:root {
+    --morado: #6c5ce7;
+    --morado-oscuro: #5b4bc4;
+    --verde: #2e9b4f;
+    --rojo: #d63c4a;
+    --texto: #2d3436;
+    --gris: #636e72;
+    --fondo: #e7e7e7;
+}
+
+* { box-sizing: border-box; }
+
+body {
     padding: 0;
     margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--texto);
+    background-color: var(--fondo);
+}
 
-}
-ul{
-    list-style: none;
-}
+[hidden] { display: none !important; }
 
 header {
     width: 100%;
     display: flex;
-    flex-direction: column; /* Apila Título y Barra verticalmente */
-    align-items: center;    /* Centra ambos horizontalmente */
-    margin-bottom: 20px;
+    flex-direction: column;
+    align-items: center;
+    background: white;
 }
-
 
 .logo-title {
     text-align: center;
-    font-family: 'Arial', sans-serif;
     font-size: 2.5rem;
-    color: #6c5ce7; /* El color morado de tu tema */
-    margin: 20px 0;
-    letter-spacing: 2px; /* Un toque profesional */
+    color: var(--morado);
+    margin: 16px 0;
+    letter-spacing: 2px;
 }
 
-/* Para centrarlo en móviles */
-@media (max-width: 600px) {
-    .logo-title {
-        text-align: center;
-    }
-}
-footer{
+footer {
     text-align: center;
-    margin-top: 10px;
+    padding: 10px;
+    color: var(--gris);
 }
 
-#form-container{
-
-    min-height: 100vh;
+#form-container {
+    min-height: calc(100vh - 140px);
     display: flex;
     justify-content: center;
     align-items: center;
-    margin: 10px;
-    padding: 10px;
-    background-color: rgb(231, 231, 231);
+    padding: 20px 10px;
 }
 
-#cont_form{
-    min-height: 500px;
-    width:  90%;
-
-    border-radius: 10px;
-    background-color: white;
-    box-shadow: 0 4px 24px rgb(112, 88, 190,0.4);
-
-    overflow: auto;
-
-    /* 🔥 LA CLAVE PARA CENTRAR TODO */
-    display: flex;
-    flex-direction: column; /* Apila los elementos verticalmente */
-    align-items: center;    /* Centra los elementos horizontalmente */
-    justify-content: center; /* Centra los elementos verticalmente dentro de la caja */
-    text-align: center;      /* Asegura que el texto también se centre */
-}
-
-#q-container{
-    text-align: center;
-    padding: 10px;
-    margin: 10px;
-}
-
-#r-container{
-    text-align: center;
-    padding: 10px;
-    margin: 10px;
-
-}
-#next-container{
-    text-align: center;
-    padding: 5px;
-    margin: 5px;
-}
-.option {
-    display: block;
+#cont_form {
     width: 100%;
-    padding: 15px 20px;
-    margin: 10px 0;
-    border-radius: 10px; /* Mantenemos la forma de cápsula */
+    max-width: 640px;
+    min-height: 480px;
+    padding: 28px;
+    border-radius: 16px;
     background-color: white;
-    
-    /* Recuperamos el borde y sombra original que te gustaba */
-    border: 1px solid #ddd; 
-    box-shadow: 0 4px 2px rgba(147, 180, 237, 0.4); 
-    
-    color: #333;
-    font-size: 1rem;
-    font-weight: 500;
+    box-shadow: 0 4px 24px rgba(112, 88, 190, 0.35);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.pantalla {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    animation: entrar 0.3s ease;
+}
+
+@keyframes entrar {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* ---------- inicio ---------- */
+#subtitulo { margin: 0 0 8px; }
+
+.cantidad {
+    border: none;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 8px 0 16px;
+    padding: 0;
+}
+.cantidad legend { width: 100%; margin-bottom: 8px; font-weight: 600; }
+.cantidad input { position: absolute; opacity: 0; }
+.cantidad span {
+    display: inline-block;
+    min-width: 64px;
+    padding: 10px 18px;
+    border: 2px solid var(--morado);
+    border-radius: 50px;
+    color: var(--morado);
+    font-weight: 700;
     cursor: pointer;
     transition: all 0.2s ease;
-    box-sizing: border-box;
+}
+.cantidad input:checked + span { background: var(--morado); color: white; }
+.cantidad input:focus-visible + span { outline: 3px solid #a29bfe; outline-offset: 2px; }
+
+.reglas {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 24px;
+    color: var(--gris);
+    line-height: 1.9;
 }
 
-/* Efecto al pasar el cursor (hover) */
-.option:hover {
-    background-color: #f0f0f0;
-    /* Mantenemos la sombra activa para que el botón "flote" */
-    box-shadow: 0 6px 4px rgba(147, 180, 237, 0.5);
-}
+.error { color: var(--rojo); margin-top: 16px; }
 
-/* Estado de respuesta correcta */
-.correcta {
-    background-color: #4CAF50 !important;
-    border-color: #4CAF50 !important;
-    color: white !important;
-    box-shadow: none; /* Quitamos la sombra al acertar para que se vea "fijo" */
+/* ---------- botones ---------- */
+.btn-primario, .btn-secundario {
+    font-size: 1.1rem;
+    font-weight: bold;
+    padding: 14px 36px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.25s ease;
 }
-
-/* Estado de respuesta incorrecta */
-.incorrecta {
-    background-color: #fec7c4 !important;
-    border-color: #fec7c4 !important;
-    color: white !important;
-    box-shadow: none;
-}
-/* desactivado */
-.disabled {
-    pointer-events: none;
-    opacity: 0.6;
-}
-
-.title {
-    color: #4CAF50;
-    font-size: 32px;
-    text-align: center;
-    margin-bottom: 10px;
-}
-.title-f {
-    color: #af4c4c;
-    font-size: 32px;
-    text-align: center;
-    margin-bottom: 10px;
-}
-
-
-.subtitle {
-    text-align: center;
-    color: #666;
-    margin-bottom: 20px;
-}
-
-.result {
-    background: linear-gradient(135deg, #4CAF50, #81C784);
+.btn-primario {
+    background-color: var(--morado);
     color: white;
-    padding: 20px;
-    border-radius: 10px;
-    text-align: center;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-    animation: pop 0.4s ease;
+    border: none;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
 }
-.result-bad {
-    background: linear-gradient(135deg, #af4c4c, #c78181);
-    color: white;
-    padding: 20px;
-    border-radius: 10px;
-    text-align: center;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-    animation: pop 0.4s ease;
+.btn-primario:hover:not(:disabled) {
+    background-color: var(--morado-oscuro);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(108, 92, 231, 0.6);
+}
+.btn-primario:active { transform: translateY(0); }
+.btn-primario:disabled { opacity: 0.5; cursor: wait; }
+
+.btn-secundario {
+    background: white;
+    color: var(--morado);
+    border: 2px solid var(--morado);
+}
+.btn-secundario:hover { background: #f3f1ff; }
+
+/* ---------- quiz ---------- */
+.barra-estado {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-weight: 600;
+    color: var(--gris);
+    font-size: 0.95rem;
 }
 
-.result h2 {
-    font-size: 28px;
-    margin: 0;
+.progreso {
+    width: 100%;
+    height: 6px;
+    background: #eee;
+    border-radius: 6px;
+    margin: 8px 0 14px;
+    overflow: hidden;
+}
+#progreso-barra {
+    height: 100%;
+    width: 0;
+    background: var(--morado);
+    transition: width 0.4s ease;
 }
 
-@keyframes pop {
-    from {
-        transform: scale(0.8);
-        opacity: 0;
-    }
-    to {
-        transform: scale(1);
-        opacity: 1;
-    }
+#timer-fila {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
 }
-
-/* Estilo para el contenedor del cronómetro */
-/* Contenedor del header donde va el timer */
 #timer-cont {
-    width: 90%;         /* Se adapta al ancho del contenedor */
-    max-width: 400px;   /* Máximo ancho permitido */
-    height: 15px;       /* Un poco más fino se ve más moderno */
+    flex: 1;
+    height: 12px;
     background-color: #e0e0e0;
     border-radius: 10px;
     overflow: hidden;
-    margin: 15px auto;
 }
-
-/* La barra roja que disminuye */
 #timer-bar {
     height: 100%;
-    width: 100%; /* Empieza al 100% */
-    background-color: #ff4757; /* Color rojo */
-    transition: width 0.5s linear; /* Animación suave al disminuir */
+    width: 100%;
+    background-color: var(--morado);
     border-radius: 10px;
 }
+#timer-texto {
+    min-width: 36px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--gris);
+}
 
-#start-btn {
-    background-color: #6c5ce7; /* Morado que combina con tu barra */
-    color: white;
-    font-size: 1.2rem;
-    font-weight: bold;
-    padding: 15px 40px;
-    border: none;
-    border-radius: 50px; /* Estilo cápsula */
+#q-container { margin: 18px 0 8px; }
+#question { font-size: 1.4rem; margin: 0; line-height: 1.35; }
+
+#r-container { width: 100%; }
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 18px;
+    margin: 10px 0;
+    border-radius: 12px;
+    background-color: white;
+    border: 1px solid #ddd;
+    box-shadow: 0 4px 2px rgba(147, 180, 237, 0.4);
+    color: var(--texto);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: left;
     cursor: pointer;
-    transition: all 0.3s ease; /* Transición suave al pasar el mouse */
-    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
+    transition: all 0.2s ease;
+}
+.option:hover:not(:disabled) {
+    background-color: #f5f3ff;
+    border-color: var(--morado);
+    box-shadow: 0 6px 4px rgba(147, 180, 237, 0.5);
+}
+.option:disabled { cursor: default; }
+
+.letra {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #f0eeff;
+    color: var(--morado);
+    font-weight: 700;
 }
 
-#start-btn:hover {
-    background-color: #5b4bc4; /* Un tono más oscuro al pasar el mouse */
-    transform: translateY(-2px); /* Efecto de levitación */
-    box-shadow: 0 6px 20px rgba(108, 92, 231, 0.6);
+.option.correcta {
+    background-color: var(--verde);
+    border-color: var(--verde);
+    color: white;
+    box-shadow: none;
+}
+.option.incorrecta {
+    background-color: var(--rojo);
+    border-color: var(--rojo);
+    color: white;
+    box-shadow: none;
+}
+.option.correcta .letra, .option.incorrecta .letra {
+    background: rgba(255, 255, 255, 0.25);
+    color: white;
+}
+.option.atenuada { opacity: 0.5; box-shadow: none; }
+
+.feedback {
+    min-height: 1.5em;
+    margin: 6px 0;
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+.feedback.ok { color: var(--verde); }
+.feedback.mal { color: var(--rojo); }
+
+#next-container { min-height: 56px; }
+
+/* ---------- resultado ---------- */
+.title, .title-bad { font-size: 2rem; margin: 0 0 6px; }
+.title { color: var(--verde); }
+.title-bad { color: var(--rojo); }
+
+.subtitle { color: var(--gris); margin: 0 0 20px; }
+
+.result, .result-bad {
+    color: white;
+    padding: 20px 40px;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    animation: pop 0.4s ease;
+}
+.result { background: linear-gradient(135deg, #2e9b4f, #81c784); }
+.result-bad { background: linear-gradient(135deg, #c0392b, #e57373); }
+.result h2, .result-bad h2 { font-size: 2.2rem; margin: 0; }
+.result p, .result-bad p { margin: 4px 0 0; }
+
+@keyframes pop {
+    from { transform: scale(0.8); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
 }
 
-#start-btn:active {
-    transform: translateY(0); /* Vuelve a su posición al hacer clic */
-}
+.record { font-weight: 600; color: var(--morado); min-height: 1.2em; }
 
+.acciones { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 8px; }
+
+#repaso { width: 100%; text-align: left; margin-top: 20px; }
+#repaso h3 { text-align: center; }
+#repaso-lista { padding-left: 22px; }
+.repaso-item { margin-bottom: 14px; }
+.repaso-item p { margin: 2px 0; }
+.repaso-pregunta { font-weight: 600; }
+.repaso-tuya { color: var(--rojo); }
+.repaso-correcta { color: var(--verde); }
+
+/* ---------- móviles ---------- */
 @media (max-width: 480px) {
-    .title, .title-f {
-        font-size: 24px; /* Títulos un poco más pequeños en móviles */
-    }
-    
-    #cont_form {
-        padding: 10px;
-        min-height: 80vh; /* Ajuste para que quepa bien en pantallas cortas */
-    }
+    .logo-title { font-size: 2rem; }
+    #cont_form { padding: 18px; min-height: 70vh; }
+    #question { font-size: 1.2rem; }
+    .option { font-size: 0.95rem; padding: 12px 14px; }
+    .title, .title-bad { font-size: 1.6rem; }
+}
 
-    .option {
-        font-size: 14px; /* Texto más legible en pantallas pequeñas */
-    }
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
 }
