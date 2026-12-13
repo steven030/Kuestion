@@ -14,11 +14,60 @@
 
     <main id="form-container">
         <div id="cont_form">
+            <p id="aviso" class="aviso" role="status" hidden></p>
 
             <!-- Pantalla de inicio -->
             <section id="pantalla-inicio" class="pantalla">
-                <h2 id="subtitulo">Quiz de Informática</h2>
-                <p class="subtitle">Pon a prueba tus conocimientos con preguntas al azar de un banco de <span id="total-banco">—</span>.</p>
+                <h2 id="subtitulo">¿Cuánto sabes?</h2>
+                <p class="subtitle">Preguntas al azar de miles de temas, o de tu banco local.</p>
+
+                <fieldset class="cantidad">
+                    <legend>Preguntas de</legend>
+                    <label><input type="radio" name="fuente" value="web" checked> <span>🌐 La web</span></label>
+                    <label><input type="radio" name="fuente" value="local"> <span>📁 Banco local (<b id="total-banco">—</b>)</span></label>
+                </fieldset>
+
+                <div id="opciones-web">
+                    <div class="selects">
+                        <label>Categoría
+                            <select id="categoria">
+                                <option value="">🎲 Todas (aleatorio)</option>
+                                <option value="9">Cultura general</option>
+                                <option value="18">Informática</option>
+                                <option value="30">Tecnología y gadgets</option>
+                                <option value="17">Ciencia y naturaleza</option>
+                                <option value="19">Matemáticas</option>
+                                <option value="22">Geografía</option>
+                                <option value="23">Historia</option>
+                                <option value="24">Política</option>
+                                <option value="25">Arte</option>
+                                <option value="20">Mitología</option>
+                                <option value="27">Animales</option>
+                                <option value="28">Vehículos</option>
+                                <option value="21">Deportes</option>
+                                <option value="11">Cine</option>
+                                <option value="12">Música</option>
+                                <option value="14">Televisión</option>
+                                <option value="10">Libros</option>
+                                <option value="15">Videojuegos</option>
+                                <option value="16">Juegos de mesa</option>
+                                <option value="31">Anime y manga</option>
+                                <option value="32">Dibujos animados</option>
+                                <option value="29">Cómics</option>
+                                <option value="26">Celebridades</option>
+                            </select>
+                        </label>
+                        <label>Dificultad
+                            <select id="dificultad">
+                                <option value="">Cualquiera</option>
+                                <option value="easy">Fácil</option>
+                                <option value="medium">Media</option>
+                                <option value="hard">Difícil</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label class="check"><input type="checkbox" id="traducir" checked> Traducir al español automáticamente</label>
+                </div>
 
                 <fieldset class="cantidad">
                     <legend>¿Cuántas preguntas?</legend>
@@ -33,8 +82,14 @@
                     <li>⌨️ Responde con las teclas A–D o 1–4, y Enter para continuar</li>
                 </ul>
 
-                <button id="start-btn" class="btn-primario" disabled>Comenzar</button>
-                <p id="error-carga" class="error" hidden>No se pudieron cargar las preguntas. Abre la app con <code>npm start</code>.</p>
+                <button id="start-btn" class="btn-primario">Comenzar</button>
+                <p class="credito">Preguntas web de <a href="https://opentdb.com" target="_blank" rel="noopener">Open Trivia DB</a> (CC BY-SA 4.0) · traducción de <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a></p>
+            </section>
+
+            <!-- Pantalla de carga -->
+            <section id="pantalla-cargando" class="pantalla" hidden>
+                <div class="spinner" aria-hidden="true"></div>
+                <p id="cargando-texto" class="subtitle"></p>
             </section>
 
             <!-- Pantalla de pregunta -->
@@ -51,6 +106,7 @@
                 </div>
 
                 <div id="q-container">
+                    <span id="etiqueta" class="etiqueta"></span>
                     <h2 id="question"></h2>
                 </div>
                 <div id="r-container"></div>

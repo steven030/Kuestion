@@ -113,7 +113,67 @@ footer {
     line-height: 1.9;
 }
 
-.error { color: var(--rojo); margin-top: 16px; }
+#opciones-web { width: 100%; max-width: 440px; margin-bottom: 8px; }
+.selects { display: flex; gap: 12px; flex-wrap: wrap; }
+.selects label {
+    flex: 1 1 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+.selects select {
+    font: inherit;
+    font-weight: 400;
+    padding: 10px 12px;
+    border: 2px solid #ddd;
+    border-radius: 10px;
+    background: white;
+    color: var(--texto);
+}
+.selects select:focus { border-color: var(--morado); outline: none; }
+.check { display: inline-flex; gap: 8px; align-items: center; margin-top: 12px; cursor: pointer; }
+.check input { accent-color: var(--morado); width: 18px; height: 18px; }
+
+.credito { font-size: 0.8rem; color: var(--gris); margin: 18px 0 0; }
+.credito a { color: var(--morado); }
+
+.aviso {
+    width: 100%;
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    color: #7a5c00;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.spinner {
+    width: 48px;
+    height: 48px;
+    border: 5px solid #e6e2ff;
+    border-top-color: var(--morado);
+    border-radius: 50%;
+    animation: girar 0.9s linear infinite;
+    margin-bottom: 12px;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.etiqueta {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--morado);
+    background: #f0eeff;
+    border-radius: 50px;
+    padding: 3px 12px;
+    margin-bottom: 10px;
+}
+.etiqueta:empty { display: none; }
 
 /* ---------- botones ---------- */
 .btn-primario, .btn-secundario {
